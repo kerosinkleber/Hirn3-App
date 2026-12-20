@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="connection" android:enabled="true" android:shortcutShortLabel="@string/connection">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="org.hirn3.app" android:targetClass="org.hirn3.app.SetupActivity" />
+    </shortcut>
+</shortcuts>

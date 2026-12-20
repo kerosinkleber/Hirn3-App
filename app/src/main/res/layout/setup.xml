@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Connect to Hirn³"
+            android:textSize="24sp" android:textStyle="bold" android:accessibilityHeading="true" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="16sp"
+            android:text="This app opens its own encrypted connection (VPN) to your home. Only this app uses it. The rest of the phone stays on its normal connection." />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
+            android:text="1. VPN key from your FRITZ!Box" android:textSize="18sp" android:textStyle="bold" android:accessibilityHeading="true" />
+        <TextView android:id="@+id/key_state" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="16sp" android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/scan" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:text="Scan the QR code" />
+        <Button android:id="@+id/file" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="Choose the settings file instead" />
+        <Button android:id="@+id/forget" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="Delete the key from this phone" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:labelFor="@+id/address"
+            android:text="2. Address of the PC with Hirn³" android:textSize="18sp" android:textStyle="bold" />
+        <EditText android:id="@+id/address" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:inputType="textUri" android:maxLines="1" android:hint="192.168.1.50:8765" android:importantForAutofill="no" />
+        <TextView android:id="@+id/message" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:textSize="16sp" android:textStyle="bold" android:accessibilityLiveRegion="assertive" />
+        <Button android:id="@+id/open" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:layout_marginTop="8dp" android:text="Save and open Hirn³" />
+    </LinearLayout>
+</ScrollView>
