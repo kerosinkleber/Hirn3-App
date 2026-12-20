@@ -23,7 +23,7 @@ final class Store {
 
     Store(Context c) { prefs = c.getSharedPreferences("connection", Context.MODE_PRIVATE); }
 
-    String address() { return prefs.getString(ADDRESS, BuildConfig.PC_ADDRESS); }
+    String address() { return prefs.getString(ADDRESS, ""); }
 
     void setAddress(String a) { prefs.edit().putString(ADDRESS, a).apply(); }
 
