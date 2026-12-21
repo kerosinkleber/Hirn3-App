@@ -30,7 +30,9 @@ final class Vpn implements Tunnel {
     private final Context context;
     private final Store store;
     private final GoBackend backend;
-    private final Runnable off = this::disconnect;
+    private final Runnable off = this::closeIfIdle;
+    private int busy;                                    // main thread: sendings of shared things that still need the VPN
+    private boolean offWhenDone;
     private final Object lock = new Object();
     private Status status = Status.OFF;
     private Problem problem = Problem.NONE;
@@ -69,7 +71,17 @@ final class Vpn implements Tunnel {
 
     void leaveLater() { main.removeCallbacks(off); main.postDelayed(off, LINGER); }
 
-    void stay() { main.removeCallbacks(off); }
+    void stay() { main.removeCallbacks(off); offWhenDone = false; }
+
+    /** Main thread. While shared things are being sent, the VPN stays even after the app was left. */
+    void hold() { busy++; }
+
+    void release() {
+        if (busy > 0) busy--;
+        if (busy == 0 && offWhenDone) { offWhenDone = false; main.postDelayed(off, 30_000); }
+    }
+
+    private void closeIfIdle() { if (busy > 0) offWhenDone = true; else disconnect(); }
 
     void refused() { set(Status.FAILED, Problem.NO_CONSENT); }
 

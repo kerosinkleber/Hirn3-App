@@ -27,10 +27,12 @@ import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /** The browser: shows Hirn³ and nothing else. Links to other sites open in the normal browser of the phone. */
-public final class MainActivity extends Activity implements Vpn.Listener {
+public final class MainActivity extends Activity implements Vpn.Listener, Share.Listener {
     private static final int ASK_VPN = 1, FILES = 2, CAMERA = 3;
     private Vpn vpn;
     private Store store;
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity implements Vpn.Listener {
     private boolean forget;                              // the next page is a new start: Back must not lead to what was before it
     private Bundle saved;
     private String savedFor;                             // the address of the PC that "saved" belongs to
+    private Share share;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -82,6 +85,60 @@ public final class MainActivity extends Activity implements Vpn.Listener {
         });
         findViewById(R.id.again).setOnClickListener(v -> { needsLoad = true; connect(); });
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
+        share = ((App) getApplication()).share();
+        if (b == null) receive(getIntent());
+    }
+
+    // ---------------------------------------------------------------- shared by other apps
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        receive(i);
+    }
+
+    /** Another app shared something with Hirn³: each link, text and picture becomes a find in the Inbox. */
+    private void receive(Intent i) {
+        if (!Share.isShare(i)) return;
+        setIntent(new Intent(Intent.ACTION_MAIN));       // Android may give the same Intent again later: it must not be sent twice
+        Toast.makeText(this, "Sending to Hirn³…", Toast.LENGTH_SHORT).show();
+        share.receive(i);
+    }
+
+    private boolean onSignIn() {
+        String u = web.getUrl();
+        return ours(u) && "/signin".equals(Uri.parse(u).getPath());
+    }
+
+    /** Not while the sign-in page is open: after signing in, the next page sends. */
+    private void sendShared() { if (!onSignIn()) share.send(); }
+
+    @Override public void shareSent(Share.Sent s, boolean fresh) {
+        List<String> say = new ArrayList<>();
+        if (s.finds > 0) say.add(s.finds == 1 ? "Sent to the Inbox of Hirn³." : s.finds + " finds sent to the Inbox of Hirn³.");
+        say.addAll(s.notes);
+        say.addAll(s.problems);
+        if (s.signedOut) say.add("Sign in to Hirn³. Then what was shared is sent.");
+        else if (s.unreachable && s.problems.isEmpty()) say.add("Hirn³ could not be reached. What was shared is sent when the connection is back.");
+        if (fresh && (!s.problems.isEmpty() || s.signedOut || s.unreachable)) tell(String.join("\n\n", say));
+        else if (!say.isEmpty() && (fresh || s.finds > 0)) Toast.makeText(this, String.join("\n", say), Toast.LENGTH_LONG).show();
+        if (fresh && (s.finds > 0 || !s.notes.isEmpty() || s.signedOut) && pc != null && !onSignIn()) web.loadUrl(pc.origin() + "/?p=inbox");
+    }
+
+    @Override public void shareRefused(List<String> why) { tell(String.join("\n\n", why)); }
+
+    /** Shared while somebody else, or nobody, was signed in: it goes only where the person agrees. */
+    @Override public void shareAsk(String profile, int count) {
+        if (isFinishing() || isDestroyed()) return;
+        new android.app.AlertDialog.Builder(this).setTitle("Hirn³")
+                .setMessage((count == 1 ? "One thing was" : count + " things were") + " shared while somebody else, or nobody, was signed in. Send to the Inbox of " + profile + "?")
+                .setPositiveButton("Send", (d, w) -> share.confirm(true))
+                .setNegativeButton("Discard", (d, w) -> share.confirm(false))
+                .setOnCancelListener(d -> share.askLater())
+                .show();
+    }
+
+    private void tell(String text) {
+        if (isFinishing() || isDestroyed()) return;
+        new android.app.AlertDialog.Builder(this).setTitle("Hirn³").setMessage(text).setPositiveButton(android.R.string.ok, null).show();
     }
 
     /** From Android 15 on, apps draw behind the bars of the system and the keyboard; this keeps the content between them. */
@@ -112,6 +169,7 @@ public final class MainActivity extends Activity implements Vpn.Listener {
     @Override protected void onStart() {
         super.onStart();
         vpn.stay();
+        share.listen(this);
         if (!asking) connect();
         vpn.listen(this);
     }
@@ -119,6 +177,7 @@ public final class MainActivity extends Activity implements Vpn.Listener {
     @Override protected void onStop() {
         super.onStop();
         vpn.listen(null);
+        share.listen(null);
         CookieManager.getInstance().flush();
         if (!isChangingConfigurations()) vpn.leaveLater();
     }
@@ -152,6 +211,7 @@ public final class MainActivity extends Activity implements Vpn.Listener {
         switch (s) {
             case CONNECTING -> panel(true, "Connecting to your home…", "");
             case READY -> {
+                sendShared();
                 if (!needsLoad) {
                     if (failed) return;
                     findViewById(R.id.panel).setVisibility(View.GONE);
@@ -239,6 +299,7 @@ public final class MainActivity extends Activity implements Vpn.Listener {
             Uri u = Uri.parse(url);
             if (forget || ("/signin".equals(u.getPath()) && u.getQuery() == null)) v.clearHistory();     // signed out: the next person does not go back to these pages
             forget = false;
+            if (!"/signin".equals(u.getPath())) sendShared();                // signed in again: what was shared meanwhile goes now
         }
 
         @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) pageFailed(); }
