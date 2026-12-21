@@ -45,6 +45,7 @@ public final class MainActivity extends Activity implements Vpn.Listener, Share.
     private Bundle saved;
     private String savedFor;                             // the address of the PC that "saved" belongs to
     private Share share;
+    private android.app.AlertDialog choice, ask;          // the open questions about shared things
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -111,7 +112,7 @@ public final class MainActivity extends Activity implements Vpn.Listener, Share.
     /** Not while the sign-in page is open: after signing in, the next page sends. */
     private void sendShared() { if (!onSignIn()) share.send(); }
 
-    @Override public void shareSent(Share.Sent s, boolean fresh) {
+    @Override public void shareSent(Inbox.Sent s, boolean fresh) {
         List<String> say = new ArrayList<>();
         if (s.finds > 0) say.add(s.finds == 1 ? "Sent to the Inbox of Hirn³." : s.finds + " finds sent to the Inbox of Hirn³.");
         say.addAll(s.notes);
@@ -119,7 +120,11 @@ public final class MainActivity extends Activity implements Vpn.Listener, Share.
         if (s.signedOut) say.add("Sign in to Hirn³. Then what was shared is sent.");
         else if (s.unreachable && s.problems.isEmpty()) say.add("Hirn³ could not be reached. What was shared is sent when the connection is back.");
         if (fresh && (!s.problems.isEmpty() || s.signedOut || s.unreachable)) tell(String.join("\n\n", say));
-        else if (!say.isEmpty() && (fresh || s.finds > 0)) Toast.makeText(this, String.join("\n", say), Toast.LENGTH_LONG).show();
+        else if (!s.problems.isEmpty()) {                        // a later try: what was not taken is said too
+            List<String> late = new ArrayList<>(s.problems);
+            if (s.finds > 0) late.add(0, say.get(0));
+            tell(String.join("\n\n", late));
+        } else if (!say.isEmpty() && (fresh || s.finds > 0)) Toast.makeText(this, String.join("\n", say), Toast.LENGTH_LONG).show();
         if (fresh && (s.finds > 0 || !s.notes.isEmpty() || s.signedOut) && pc != null && !onSignIn()) web.loadUrl(pc.origin() + "/?p=inbox");
     }
 
@@ -127,12 +132,24 @@ public final class MainActivity extends Activity implements Vpn.Listener, Share.
 
     /** Shared while somebody else, or nobody, was signed in: it goes only where the person agrees. */
     @Override public void shareAsk(String profile, int count) {
-        if (isFinishing() || isDestroyed()) return;
-        new android.app.AlertDialog.Builder(this).setTitle("Hirn³")
+        if (isFinishing() || isDestroyed()) { share.askLater(); return; }
+        ask = new android.app.AlertDialog.Builder(this).setTitle("Hirn³")
                 .setMessage((count == 1 ? "One thing was" : count + " things were") + " shared while somebody else, or nobody, was signed in. Send to the Inbox of " + profile + "?")
                 .setPositiveButton("Send", (d, w) -> share.confirm(true))
                 .setNegativeButton("Discard", (d, w) -> share.confirm(false))
                 .setOnCancelListener(d -> share.askLater())
+                .show();
+    }
+
+    /** Several things shared at once (the person decided: ask each time). */
+    @Override public void shareChoose(int count, int documents) {
+        if (isFinishing() || isDestroyed()) { share.chooseLater(); return; }
+        String text = "You shared " + count + " things. Make them one find in the Inbox, or one find each?";
+        if (documents > 1) text += "\n\nA find holds one document: in one find, the other documents still become finds of their own.";
+        choice = new android.app.AlertDialog.Builder(this).setTitle("Hirn³").setMessage(text)
+                .setPositiveButton("One find", (d, w) -> share.choose(true))
+                .setNegativeButton("One each", (d, w) -> share.choose(false))
+                .setCancelable(false)                            // nothing is sent until it is answered
                 .show();
     }
 
@@ -340,6 +357,9 @@ public final class MainActivity extends Activity implements Vpn.Listener, Share.
     }
 
     @Override protected void onDestroy() {
+        // a question open in this window is put again in the next one (Share.listen)
+        if (choice != null && choice.isShowing()) { choice.dismiss(); share.chooseLater(); }
+        if (ask != null && ask.isShowing()) { ask.dismiss(); share.askLater(); }
         picker.cancel();
         web.destroy();
         super.onDestroy();

@@ -14,8 +14,8 @@ android {
         applicationId = 'org.hirn3.app'
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = '1.6'
+        versionCode = 8
+        versionName = '1.7'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     compileOptions {
@@ -51,4 +51,5 @@ dependencies {
     implementation 'androidx.core:core:1.16.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'      // the real one: Android's is empty in tests on the PC
 }

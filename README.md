@@ -14,7 +14,7 @@ A browser that shows only Hirn³, with its own VPN (WireGuard) to the FRITZ!Box 
 - "Take a photo" keeps the photo in the gallery too (album `Hirn3`).
 - The VPN key is stored encrypted with a key of the phone's Android Keystore. It is never shown, and it is left out of backups.
 - Connection settings: button on the error page, or hold the app icon → **Connection settings**.
-- Other apps can share to **Hirn³ Inbox**: a web address becomes a link find, other text a text find, each picture a find of its own (`Share`). What waits to be sent is kept on the phone and sent when Hirn³ can be reached, always through the VPN. Something shared while nobody, or another profile, was signed in is sent only after asking. Other files are not taken yet.
+- Other apps can share to **Hirn³ Inbox**: web addresses, texts (also .txt files), pictures and documents (PDF, EPUB, Word, Excel, PowerPoint, OpenDocument, RTF, DjVu, .mhtml). Several things shared at once: the app asks whether they become one find or one find each (`Share`, `Inbox`). What waits to be sent is kept on the phone and sent when Hirn³ can be reached, always through the VPN; an answer that got lost does not make a find twice. Something shared while nobody, or another profile, was signed in is sent only after asking.
 
 Android allows one active VPN at a time: while the app is connected, another VPN app is switched off.
 
